@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
+import { flagForCurrency } from '@/features/pricing/currency-flag'
 import { MIN_TOUCH_TARGET, color, radius, space, type } from '@/styles/tokens'
 
 interface ScanTopBarProps {
@@ -16,11 +17,14 @@ const ICON_SIZE = 22
 
 /** What the camera is reading in, the torch, and anything that has gone wrong. */
 export function ScanTopBar({ currency, isTorchOn, onToggleTorch, notices, topInset }: ScanTopBarProps) {
+  const flag = flagForCurrency(currency)
+
   return (
     <View pointerEvents="box-none" style={[styles.bar, { paddingTop: topInset + space.sm }]}>
       <View style={styles.row}>
         <View accessibilityLabel={`Reading prices in ${currency}`} accessible style={styles.currency}>
           <Text style={styles.currencyCaption}>Prices in</Text>
+          {flag ? <Text style={styles.flag}>{flag}</Text> : null}
           <Text style={styles.currencyCode}>{currency}</Text>
         </View>
         <Pressable
@@ -50,7 +54,7 @@ export function ScanTopBar({ currency, isTorchOn, onToggleTorch, notices, topIns
 const styles = StyleSheet.create({
   bar: { gap: space.sm, left: 0, paddingHorizontal: space.lg, position: 'absolute', right: 0, top: 0 },
   currency: {
-    alignItems: 'baseline',
+    alignItems: 'center',
     backgroundColor: color.cameraPanel,
     borderRadius: radius.pill,
     flexDirection: 'row',
@@ -61,6 +65,7 @@ const styles = StyleSheet.create({
   },
   currencyCaption: { color: color.onCameraMuted, fontSize: type.size.caption },
   currencyCode: { color: color.onCamera, fontFamily: type.mono, fontSize: type.size.body, fontWeight: '700' },
+  flag: { fontSize: type.size.body },
   notice: {
     alignItems: 'center',
     alignSelf: 'flex-start',
