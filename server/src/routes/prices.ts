@@ -1,0 +1,69 @@
+import { z } from 'zod'
+
+import { UpstreamError } from '../lib/coingecko.js'
+import { type Deps, createHandler } from '../lib/handler.js'
+import { ok } from '../lib/http.js'
+
+const MAX_MINTS = 30
+const CACHE_SECONDS = 5
+const STALE_SECONDS = 30
+const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+
+const querySchema = z
+  .string({ error: 'Pass ?mints= with one or more token addresses.' })
+  .transform((value) => value.split(','))
+  .pipe(
+    z
+      .array(z.string().regex(SOLANA_ADDRESS, 'Each mint must be a Solana token address.'))
+      .min(1, 'Pass at least one mint.')
+      .max(MAX_MINTS, `Pass at most ${MAX_MINTS} mints.`),
+  )
+
+const numberMap = z.record(z.string(), z.string().nullable()).optional()
+
+const upstreamSchema = z.object({
+  data: z.object({
+    attributes: z.object({
+      token_prices: z.record(z.string(), z.string().nullable()),
+      h24_price_change_percentage: numberMap,
+      total_reserve_in_usd: numberMap,
+    }),
+  }),
+})
+
+function toNumber(value: string | null | undefined): number | null {
+  if (value === null || value === undefined) return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+/** Live USD price, 24h change and pool depth for Solana tokens, from CoinGecko onchain data. */
+export function createPricesHandler(deps: Deps) {
+  return createHandler(deps, async (request, coingecko) => {
+    const requested = querySchema.parse(new URL(request.url).searchParams.get('mints') ?? undefined)
+    // De-duplicated and sorted so equivalent requests cost one upstream call.
+    const mints = [...new Set(requested)].sort()
+
+    const raw = await coingecko.get(`/onchain/simple/networks/solana/token_price/${mints.join(',')}`, {
+      include_24hr_price_change: 'true',
+      include_total_reserve_in_usd: 'true',
+    })
+    const parsed = upstreamSchema.safeParse(raw)
+    if (!parsed.success) throw new UpstreamError('Unexpected onchain token_price shape')
+
+    const { token_prices, h24_price_change_percentage, total_reserve_in_usd } = parsed.data.data.attributes
+    const prices = mints.flatMap((mint) => {
+      const usd = toNumber(token_prices[mint])
+      if (usd === null) return []
+      return [
+        {
+          mint,
+          usd,
+          change24hPct: toNumber(h24_price_change_percentage?.[mint]),
+          reserveUsd: toNumber(total_reserve_in_usd?.[mint]),
+        },
+      ]
+    })
+    return ok({ prices, updatedAt: Math.floor(Date.now() / 1000), source: 'CoinGecko' }, CACHE_SECONDS, STALE_SECONDS)
+  })
+}
