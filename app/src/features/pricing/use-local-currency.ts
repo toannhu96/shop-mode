@@ -1,15 +1,9 @@
 import * as Location from 'expo-location'
 import { useEffect, useState } from 'react'
 
-const FALLBACK_CURRENCY = 'USD'
+import { currencyForCountry, guessCurrencyFromDevice, readDeviceHints } from './guess-currency'
 
-const CURRENCY_BY_COUNTRY: Readonly<Record<string, string>> = {
-  AU: 'AUD', BR: 'BRL', CA: 'CAD', CH: 'CHF', CN: 'CNY', GB: 'GBP', HK: 'HKD', ID: 'IDR', IN: 'INR',
-  JP: 'JPY', KR: 'KRW', MX: 'MXN', MY: 'MYR', NG: 'NGN', NZ: 'NZD', PH: 'PHP', PL: 'PLN', SG: 'SGD',
-  TH: 'THB', TR: 'TRY', US: 'USD', VN: 'VND',
-  AT: 'EUR', BE: 'EUR', DE: 'EUR', ES: 'EUR', FI: 'EUR', FR: 'EUR', GR: 'EUR', IE: 'EUR', IT: 'EUR',
-  NL: 'EUR', PT: 'EUR',
-}
+const FALLBACK_CURRENCY = 'USD'
 
 async function detectCurrency(): Promise<string | null> {
   const permission = await Location.requestForegroundPermissionsAsync()
@@ -19,12 +13,15 @@ async function detectCurrency(): Promise<string | null> {
   if (!position) return null
 
   const [place] = await Location.reverseGeocodeAsync(position.coords)
-  return CURRENCY_BY_COUNTRY[place?.isoCountryCode ?? ''] ?? null
+  return currencyForCountry(place?.isoCountryCode)
 }
 
-/** The currency of wherever the shopper is standing; USD until (or unless) location says otherwise. */
+/**
+ * The currency of wherever the shopper is standing. Starts from the phone's time zone and region,
+ * so it is right even with no location fix, and is corrected by location when that is available.
+ */
 export function useLocalCurrency() {
-  const [currency, setCurrency] = useState(FALLBACK_CURRENCY)
+  const [currency, setCurrency] = useState(() => guessCurrencyFromDevice(readDeviceHints()) ?? FALLBACK_CURRENCY)
   const [isDetected, setIsDetected] = useState(false)
 
   useEffect(() => {

@@ -18,7 +18,25 @@ const amountsOn = (name: string): number[] => {
   return detectPrices(frame, { defaultCurrency: 'VND', viewSize }).map((detection) => detection.price.amount)
 }
 
+/** The Coke tag as the phone often reads it for a frame: the big "10.600đ/Lon" comes back as garbage. */
+const cokeTagWithMainPriceMisread = (): TextFrame => {
+  const frame = shelf('shelf-1')
+  const lines = frame.lines
+    .filter((line) => line.text !== '10' && line.text !== '.600sLon')
+    .concat({ text: 'T0.6oos.', left: 440, top: 912, width: 175, height: 60 })
+  return { ...frame, lines }
+}
+
 describe('detectPrices on real shelf photos', () => {
+  test('shows nothing rather than the pack price when the big price on a tag is misread for a frame', () => {
+    const frame = cokeTagWithMainPriceMisread()
+    const viewSize = { width: frame.width, height: frame.height }
+
+    const detections = detectPrices(frame, { defaultCurrency: 'VND', viewSize })
+
+    expect(detections.map((detection) => detection.price.amount)).toEqual([])
+  })
+
   test('reads the can price whose thousands are printed small, and ignores the pack price and saving beside it', () => {
     expect(amountsOn('shelf-1')).toEqual([10_600])
   })

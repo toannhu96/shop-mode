@@ -26,6 +26,22 @@ const bottom = (line: TextLine): number => line.top + line.height
 
 export const isPriceHead = (line: TextLine): boolean => PRICE_HEAD.test(line.text.trim())
 
+const DIGITS = /\d/g
+const DIGITS_AND_SEPARATORS = /[\d.,]/g
+const MIN_NUMERIC_DIGITS = 2
+const MIN_NUMERIC_SHARE = 0.4
+
+/**
+ * True for text that is mostly a number, whether or not it parses as a price: a big price the
+ * reader garbled ("T0.6oos." for "10.600đ") still shows where a tag's main price is printed.
+ */
+export function looksNumeric(line: TextLine): boolean {
+  const text = line.text.replace(/\s/g, '')
+  const digitCount = text.match(DIGITS)?.length ?? 0
+  const numericCount = text.match(DIGITS_AND_SEPARATORS)?.length ?? 0
+  return digitCount >= MIN_NUMERIC_DIGITS && numericCount >= text.length * MIN_NUMERIC_SHARE
+}
+
 function continuesHead(head: TextLine, tail: TextLine): boolean {
   const gap = tail.left - right(head)
   const tailMiddle = tail.top + tail.height / 2

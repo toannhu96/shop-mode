@@ -2,7 +2,7 @@ import { getCurrencySpec } from '@/features/pricing/currencies'
 import { type ParsedPrice, parsePrice } from '@/features/pricing/parse-price'
 
 import { type Size, type ViewBox, mapFrameToView } from './map-frame'
-import { type TagLine, isOvershadowedBy, isPriceHead, joinSplitPrices } from './shelf-tags'
+import { type TagLine, isOvershadowedBy, isPriceHead, joinSplitPrices, looksNumeric } from './shelf-tags'
 
 export interface TextLine {
   readonly text: string
@@ -70,9 +70,14 @@ export function detectPrices(frame: TextFrame, { defaultCurrency, viewSize }: De
     const price = parsePrice(line.text, { defaultCurrency })
     return price && price.confidence >= MIN_CONFIDENCE ? [{ line, price }] : []
   })
-  // A big bare "18" whose small ".000đ" was not read still marks where a tag's main price is.
+  // A big bare "18" whose small ".000đ" was not read, or a big price read as garbage, still marks
+  // where a tag's main price is: the notes beside it must not be shown in its place.
   const hasBigLeadingDigits = getCurrencySpec(defaultCurrency).decimals === 0
-  const mainPrices = [...candidates.map(({ line }) => line), ...(hasBigLeadingDigits ? lines.filter(isPriceHead) : [])]
+  const isMainPriceMark = (line: TagLine): boolean => isPriceHead(line) || looksNumeric(line)
+  const mainPrices = [
+    ...candidates.map(({ line }) => line),
+    ...(hasBigLeadingDigits ? lines.filter(isMainPriceMark) : []),
+  ]
 
   const taken = new Set<string>()
   return candidates.flatMap(({ line, price }) => {
