@@ -64,3 +64,7 @@ To run the whole chain against live CoinGecko data, start the server (`cd server
 ```bash
 cd app && LIVE_E2E=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:3001 pnpm test
 ```
+
+## Releasing
+
+The server deploys to Vercel from `master`. Building, signing and publishing the Android app to the Solana dApp Store is covered in [app/RELEASING.md](app/RELEASING.md).

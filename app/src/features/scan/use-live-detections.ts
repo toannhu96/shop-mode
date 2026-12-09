@@ -31,11 +31,6 @@ export function useLiveDetections({ defaultCurrency, viewSize }: UseLiveDetectio
   const onFrame = (frame: TextFrame) => {
     const next = detectPrices(frame, { defaultCurrency, viewSize })
     const now = Date.now()
-    console.warn(
-      '[dbg] frame',
-      frame.lines.length,
-      next.map((d) => `${d.price.raw}@${Math.round(d.box.x)},${Math.round(d.box.y)}`).join(' | '),
-    )
     if (next.length > 0) {
       lastSeenAtRef.current = now
       // Returns the same list when nothing moved, which lets React skip the redraw.

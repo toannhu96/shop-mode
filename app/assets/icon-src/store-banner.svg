@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600">
+<rect width="1200" height="600" fill="#16140F"/>
+<g transform="translate(70 80) scale(0.43)"><g transform="translate(512 512) scale(1.5)"><path d="M-215,-131 V-187 Q-215,-215 -187,-215 H-131" fill="none" stroke="#FBF8F0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><path d="M-215,131 V187 Q-215,215 -187,215 H-131" fill="none" stroke="#FBF8F0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><path d="M215,-131 V-187 Q215,-215 187,-215 H131" fill="none" stroke="#FBF8F0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><path d="M215,131 V187 Q215,215 187,215 H131" fill="none" stroke="#FBF8F0" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-12)"><path d="M-170,0 L-100,-112 H150 Q172,-112 172,-90 V90 Q172,112 150,112 H-100 Z" fill="#FFE14A" stroke="#FFE14A" stroke-width="20" stroke-linejoin="round"/><circle cx="-98" cy="0" r="24" fill="#16140F"/><rect x="-40" y="-56" width="170" height="38" rx="19" fill="#16140F"/><rect x="-40" y="18" width="110" height="38" rx="19" fill="#16140F"/></g></g></g>
+<text x="560" y="270" fill="#FBF8F0" font-family="Menlo, monospace" font-size="84" font-weight="700">Shop Mode</text>
+<text x="562" y="345" fill="#FFE14A" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="700">Point. Price. Pay.</text>
+<text x="562" y="405" fill="#A39C8B" font-family="Helvetica, Arial, sans-serif" font-size="28">Shelf prices in the crypto you hold</text>
+</svg>
