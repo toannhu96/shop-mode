@@ -3,3 +3,53 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+/*
+ * "Thermal receipt" palette for the component library, matching src/styles/tokens.ts:
+ * paper and ink by day, camera-black and highlighter yellow by night.
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --background: #f4f0e6;
+      --foreground: #16140f;
+      --surface: #fbf8f0;
+      --surface-secondary: #ece6d6;
+      --surface-tertiary: #e4ddcb;
+      --overlay: #fbf8f0;
+      --muted: #6b6557;
+      --default: #e4ddcb;
+      --default-foreground: #16140f;
+      --accent: #16140f;
+      --accent-foreground: #fbf8f0;
+      --field-background: #fbf8f0;
+      --field-foreground: #16140f;
+      --success: #1f7a4d;
+      --success-foreground: #fbf8f0;
+      --danger: #b3261e;
+      --danger-foreground: #fbf8f0;
+      --segment: #fbf8f0;
+      --segment-foreground: #16140f;
+      --border: #e4ddcb;
+      --separator: #a39c8b;
+    }
+
+    @variant dark {
+      --background: #0b0b0a;
+      --foreground: #fbf8f0;
+      --surface: #1b1a16;
+      --surface-secondary: #242219;
+      --surface-tertiary: #2a2718;
+      --overlay: #1b1a16;
+      --muted: #a39c8b;
+      --default: #2a2718;
+      --default-foreground: #fbf8f0;
+      --accent: #ffe14a;
+      --accent-foreground: #16140f;
+      --field-background: #1b1a16;
+      --segment: #3a3626;
+      --border: #2a2718;
+      --separator: #4a4636;
+    }
+  }
+}

@@ -26,7 +26,7 @@ function AppTabs() {
         tabBarInactiveTintColor: mutedColor,
         tabBarStyle: {
           backgroundColor,
-          borderTopColor: isDark ? '#1F2937' : '#E5E7EB',
+          borderTopColor: isDark ? '#2A2718' : '#E4DDCB',
         },
       }}
     >

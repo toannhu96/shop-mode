@@ -1,8 +1,9 @@
 import { useCameraPermissions } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
 import { useIsFocused } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
-import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native'
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { fiatToToken, formatTokenAmount } from '@/features/pricing/convert'
@@ -11,12 +12,17 @@ import type { ParsedPrice } from '@/features/pricing/parse-price'
 import { DEFAULT_TOKENS, type DisplayToken } from '@/features/pricing/tokens'
 import { useLocalCurrency } from '@/features/pricing/use-local-currency'
 import { useMarket } from '@/features/pricing/use-market'
-import { MIN_TOUCH_TARGET, color, radius, space, type } from '@/styles/tokens'
+import { color, radius, space, type } from '@/styles/tokens'
 
+import { type Basket, addToBasket, basketTotals, removeLastFromBasket } from './basket'
 import { LiveScannerView } from './live-scanner-view'
 import type { Size } from './map-frame'
+import { BasketBar } from './ui/basket-bar'
 import { PriceChip } from './ui/price-chip'
+import { ScanReticle } from './ui/scan-reticle'
+import { ScanTopBar } from './ui/scan-top-bar'
 import { ScanUiPermission } from './ui/scan-ui-permission'
+import { TokenSwitch } from './ui/token-switch'
 import { useLiveDetections } from './use-live-detections'
 
 const MINTS = DEFAULT_TOKENS.map((token) => token.mint)
@@ -37,7 +43,7 @@ function ScanCamera() {
   const [viewSize, setViewSize] = useState<Size>({ width: 0, height: 0 })
   const [isTorchOn, setIsTorchOn] = useState(false)
   const [token, setToken] = useState<DisplayToken>(DEFAULT_TOKENS[0])
-  const [basket, setBasket] = useState<readonly ParsedPrice[]>([])
+  const [basket, setBasket] = useState<Basket>([])
 
   const { currency } = useLocalCurrency()
   const { fiatPerUsdc, usdByMint, isUnavailable } = useMarket(MINTS)
@@ -49,20 +55,31 @@ function ScanCamera() {
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) =>
     setViewSize({ height: nativeEvent.layout.height, width: nativeEvent.layout.width })
 
-  const toTokenLabel = (price: ParsedPrice): string | null => {
+  /** The amount in the chosen token, without its symbol; null while rates are unavailable. */
+  const toTokenAmount = (amount: number, fiatCurrency: string): string | null => {
     const tokenUsd = usdByMint.get(token.mint)
     if (!fiatPerUsdc || tokenUsd === undefined) return null
-    const amount = fiatToToken({ amount: price.amount, currency: price.currency, fiatPerUsdc, tokenUsd })
-    return amount === null ? null : `${formatTokenAmount(amount)} ${token.symbol}`
+    const converted = fiatToToken({ amount, currency: fiatCurrency, fiatPerUsdc, tokenUsd })
+    return converted === null ? null : formatTokenAmount(converted)
   }
 
-  const addToBasket = (price: ParsedPrice) => {
+  const onAdd = (price: ParsedPrice) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    setBasket((current) => [...current, price])
+    setBasket((current) => addToBasket(current, price))
   }
+
+  const notices = [
+    ...(isUnavailable ? ['Live prices offline'] : []),
+    ...(hasScannerError ? ['Camera is not available'] : []),
+  ]
+  // A shop prices in one currency, so the first total is the basket; others would be stray reads.
+  const [total] = basketTotals(basket)
+  const tokenTotal = total ? toTokenAmount(total.amount, total.currency) : null
 
   return (
     <View onLayout={onLayout} style={styles.camera}>
+      {/* The camera is dark whatever the app theme, so the clock and battery must be light here. */}
+      {isFocused ? <StatusBar style="light" /> : null}
       <LiveScannerView
         enableTorch={isTorchOn}
         isActive={isFocused}
@@ -77,99 +94,63 @@ function ScanCamera() {
         style={StyleSheet.absoluteFill}
       />
 
+      {detections.length === 0 ? <ScanReticle /> : null}
+
       {detections.map(({ id, price, box }) => (
         <PriceChip
           box={box}
           fiatLabel={formatFiat(price.amount, price.currency)}
           key={id}
-          onPress={() => addToBasket(price)}
-          tokenLabel={toTokenLabel(price)}
+          onPress={() => onAdd(price)}
+          tokenAmount={toTokenAmount(price.amount, price.currency)}
+          tokenSymbol={token.symbol}
+          viewWidth={viewSize.width}
         />
       ))}
 
-      <View style={[styles.topBar, { paddingTop: insets.top + space.sm }]}>
-        <Text style={styles.pill}>{currency}</Text>
-        {isUnavailable ? <Text style={styles.pill}>Live prices offline</Text> : null}
-        {hasScannerError ? <Text style={styles.pill}>Camera is not available</Text> : null}
-      </View>
+      <ScanTopBar
+        currency={currency}
+        isTorchOn={isTorchOn}
+        notices={notices}
+        onToggleTorch={() => setIsTorchOn((current) => !current)}
+        topInset={insets.top}
+      />
 
-      <View style={styles.bottomBar}>
-        <Text style={styles.hint}>
-          {detections.length === 0 ? 'Point at a price tag' : 'Tap a price to add it'}
-          {basket.length > 0 ? `  ·  ${basket.length} in basket` : ''}
+      <View style={styles.panel}>
+        {total ? (
+          <BasketBar
+            fiatTotal={formatFiat(total.amount, total.currency)}
+            itemCount={basket.length}
+            onClear={() => setBasket([])}
+            onUndo={() => setBasket(removeLastFromBasket)}
+            tokenTotal={tokenTotal ? `${tokenTotal} ${token.symbol}` : null}
+          />
+        ) : null}
+        <Text accessibilityLiveRegion="polite" style={styles.hint}>
+          {detections.length === 0 ? 'Point at a price tag' : 'Tap a price to add it to your basket'}
         </Text>
-        <View style={styles.rail}>
-          {DEFAULT_TOKENS.map((option) => (
-            <RailButton
-              isSelected={option.mint === token.mint}
-              key={option.mint}
-              label={option.symbol}
-              onPress={() => setToken(option)}
-            />
-          ))}
-          <RailButton isSelected={isTorchOn} label="Torch" onPress={() => setIsTorchOn((current) => !current)} />
-        </View>
+        <TokenSwitch onSelect={setToken} selectedMint={token.mint} tokens={DEFAULT_TOKENS} />
         <Text style={styles.attribution}>Price data by CoinGecko</Text>
       </View>
     </View>
   )
 }
 
-interface RailButtonProps {
-  readonly isSelected: boolean
-  readonly label: string
-  readonly onPress: () => void
-}
-
-function RailButton({ isSelected, label, onPress }: RailButtonProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: isSelected }}
-      onPress={onPress}
-      style={[styles.railButton, isSelected && styles.railButtonSelected]}
-    >
-      <Text style={[styles.railLabel, isSelected && styles.railLabelSelected]}>{label}</Text>
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
-  attribution: { color: color.onCamera, fontSize: type.size.caption, opacity: 0.7, textAlign: 'center' },
-  bottomBar: {
-    backgroundColor: color.cameraScrim,
+  attribution: { color: color.onCameraMuted, fontSize: type.size.caption, textAlign: 'center' },
+  camera: { backgroundColor: color.cameraChrome, flex: 1 },
+  hint: { color: color.onCamera, fontSize: type.size.body, textAlign: 'center' },
+  panel: {
+    backgroundColor: color.cameraPanel,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     bottom: 0,
     gap: space.md,
     left: 0,
-    padding: space.lg,
+    paddingBottom: space.md,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
     position: 'absolute',
     right: 0,
   },
-  camera: { backgroundColor: color.cameraChrome, flex: 1 },
-  hint: { color: color.onCamera, fontSize: type.size.body, textAlign: 'center' },
-  pill: {
-    backgroundColor: color.cameraScrim,
-    borderRadius: radius.pill,
-    color: color.onCamera,
-    fontFamily: type.mono,
-    fontSize: type.size.caption,
-    overflow: 'hidden',
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-  },
-  rail: { flexDirection: 'row', gap: space.sm, justifyContent: 'center' },
-  railButton: {
-    alignItems: 'center',
-    borderColor: color.onCamera,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: MIN_TOUCH_TARGET,
-    minWidth: 80,
-    paddingHorizontal: space.lg,
-  },
-  railButtonSelected: { backgroundColor: color.highlight, borderColor: color.highlight },
-  railLabel: { color: color.onCamera, fontFamily: type.mono, fontSize: type.size.body, fontWeight: '700' },
-  railLabelSelected: { color: color.highlightInk },
-  topBar: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, left: 0, padding: space.lg, position: 'absolute', right: 0 },
 })

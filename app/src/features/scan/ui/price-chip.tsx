@@ -1,46 +1,101 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated'
 
-import { MIN_TOUCH_TARGET, color, radius, space, type } from '@/styles/tokens'
+import { TokenIcon } from '@/features/pricing/ui/token-icon'
+import { MIN_TOUCH_TARGET, color, motion, radius, space, type } from '@/styles/tokens'
 
 import type { ViewBox } from '../map-frame'
 
 interface PriceChipProps {
   readonly box: ViewBox
   readonly fiatLabel: string
-  /** Converted amount, or null while rates are unavailable. */
-  readonly tokenLabel: string | null
+  /** Converted amount without its symbol, or null while rates are unavailable. */
+  readonly tokenAmount: string | null
+  readonly tokenSymbol: string
+  /** Width of the preview, so a chip near the edge stays fully on screen. */
+  readonly viewWidth: number
   readonly onPress: () => void
 }
 
-/** A yellow tag pinned to a price the camera found. Tap to add it to the basket. */
-export function PriceChip({ box, fiatLabel, tokenLabel, onPress }: PriceChipProps) {
-  const hitSlop = Math.max(0, (MIN_TOUCH_TARGET - box.height) / 2)
+const CHIP_MAX_WIDTH = 220
+const EDGE_MARGIN = space.sm
+const POINTER_SIZE = 10
+const TOKEN_ICON_SIZE = 22
+const ADD_ICON_SIZE = 18
+
+/** A yellow tag pinned under a price the camera found. Tap to add it to the basket. */
+export function PriceChip({ box, fiatLabel, tokenAmount, tokenSymbol, viewWidth, onPress }: PriceChipProps) {
+  const maxLeft = Math.max(EDGE_MARGIN, viewWidth - CHIP_MAX_WIDTH - EDGE_MARGIN)
+  const left = Math.min(Math.max(box.x, EDGE_MARGIN), maxLeft)
+  // The pointer stays on the price even when the chip itself was nudged in from the edge.
+  const pointerLeft = Math.min(Math.max(box.x - left + space.md, space.md), CHIP_MAX_WIDTH - space.xl)
+  const spoken = tokenAmount ? `${fiatLabel}, about ${tokenAmount} ${tokenSymbol}` : fiatLabel
 
   return (
-    <Pressable
-      accessibilityHint="Adds this price to your basket"
-      accessibilityLabel={tokenLabel ? `Price ${fiatLabel}, ${tokenLabel}` : `Price ${fiatLabel}`}
-      accessibilityRole="button"
-      hitSlop={hitSlop}
-      onPress={onPress}
-      style={({ pressed }) => [styles.chip, { left: box.x, top: box.y + box.height }, pressed && styles.pressed]}
+    <Animated.View
+      entering={ZoomIn.duration(motion.fast)}
+      exiting={FadeOut.duration(motion.fast)}
+      style={[styles.anchor, { left, top: box.y + box.height + space.xs }]}
     >
-      <Text style={styles.token}>{tokenLabel ?? fiatLabel}</Text>
-      {tokenLabel ? <Text style={styles.fiat}>{fiatLabel}</Text> : null}
-    </Pressable>
+      <View style={[styles.pointer, { left: pointerLeft }]} />
+      <Pressable
+        accessibilityHint="Adds this price to your basket"
+        accessibilityLabel={`Price ${spoken}`}
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+      >
+        {tokenAmount ? <TokenIcon size={TOKEN_ICON_SIZE} symbol={tokenSymbol} /> : null}
+        <View style={styles.labels}>
+          <Text numberOfLines={1} style={styles.primary}>
+            {tokenAmount ? `${tokenAmount} ${tokenSymbol}` : fiatLabel}
+          </Text>
+          {tokenAmount ? (
+            <Text numberOfLines={1} style={styles.secondary}>
+              {fiatLabel}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.add}>
+          <Ionicons color={color.highlight} name="add" size={ADD_ICON_SIZE} />
+        </View>
+      </Pressable>
+    </Animated.View>
   )
 }
 
 const styles = StyleSheet.create({
+  add: {
+    alignItems: 'center',
+    backgroundColor: color.highlightInk,
+    borderRadius: radius.pill,
+    height: 28,
+    justifyContent: 'center',
+    width: 28,
+  },
+  anchor: { maxWidth: CHIP_MAX_WIDTH, position: 'absolute' },
   chip: {
+    alignItems: 'center',
     backgroundColor: color.highlight,
     borderRadius: radius.chip,
-    elevation: 4,
-    paddingHorizontal: space.sm,
+    elevation: 6,
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: space.md,
     paddingVertical: space.xs,
-    position: 'absolute',
   },
-  fiat: { color: color.highlightInk, fontFamily: type.mono, fontSize: type.size.caption, opacity: 0.7 },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.96 }] },
-  token: { color: color.highlightInk, fontFamily: type.mono, fontSize: type.size.chip, fontWeight: '700' },
+  labels: { flexShrink: 1 },
+  pointer: {
+    backgroundColor: color.highlight,
+    height: POINTER_SIZE,
+    position: 'absolute',
+    top: -POINTER_SIZE / 2,
+    transform: [{ rotate: '45deg' }],
+    width: POINTER_SIZE,
+  },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
+  primary: { color: color.highlightInk, fontFamily: type.mono, fontSize: type.size.chip, fontWeight: '700' },
+  secondary: { color: color.highlightInk, fontFamily: type.mono, fontSize: type.size.caption, opacity: 0.72 },
 })
