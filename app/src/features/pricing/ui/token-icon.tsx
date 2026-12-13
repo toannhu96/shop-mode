@@ -22,15 +22,18 @@ function SolIcon({ size }: { readonly size: number }) {
   return (
     <Svg accessibilityElementsHidden height={size} importantForAccessibility="no" viewBox={VIEW_BOX} width={size}>
       <Defs>
-        <LinearGradient id="sol" x1="8" x2="24" y1="23" y2="9">
-          <Stop offset="0" stopColor="#9945FF" />
-          <Stop offset="1" stopColor="#14F195" />
+        {/* userSpaceOnUse: without it the coordinates are read as fractions of each bar and the
+            gradient collapses to one colour. Green top right to purple bottom left, as in the
+            official Solana mark. */}
+        <LinearGradient gradientUnits="userSpaceOnUse" id="sol" x1="23" x2="13.5" y1="7.7" y2="25.7">
+          <Stop offset="0" stopColor="#00FFA3" />
+          <Stop offset="1" stopColor="#DC1FFF" />
         </LinearGradient>
       </Defs>
       <Circle cx="16" cy="16" fill="#0B0B0A" r="16" />
-      <Path d="M10.4 9H24l-2.4 2.7H8z" fill="url(#sol)" />
-      <Path d="M8 14.65h13.6l2.4 2.7H10.4z" fill="url(#sol)" />
-      <Path d="M10.4 20.3H24L21.6 23H8z" fill="url(#sol)" />
+      <Path d="M10.26 9.35H24.5l-2.76 2.77H7.5z" fill="url(#sol)" />
+      <Path d="M7.5 14.63h14.24l2.76 2.77H10.26z" fill="url(#sol)" />
+      <Path d="M10.26 19.91H24.5l-2.76 2.77H7.5z" fill="url(#sol)" />
     </Svg>
   )
 }

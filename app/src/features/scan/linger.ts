@@ -20,11 +20,11 @@ function numberBoxes(frame: TextFrame, viewSize: Size): ViewBox[] {
  * there is nothing there, and the chip goes at once instead of hanging in mid-air.
  * Returns `detections` itself when every chip stays.
  */
-export function keepTagsStillInView(
-  detections: readonly Detection[],
+export function keepTagsStillInView<T extends Detection>(
+  detections: readonly T[],
   frame: TextFrame,
   viewSize: Size,
-): readonly Detection[] {
+): readonly T[] {
   const boxes = numberBoxes(frame, viewSize)
   const kept = detections.filter((detection) => boxes.some((box) => overlaps(detection.box, box)))
   return kept.length === detections.length ? detections : kept
