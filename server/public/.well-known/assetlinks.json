@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.shopmode.android",
+      "sha256_cert_fingerprints": [
+        "D7:DA:2B:D5:84:7E:3B:E6:D9:78:21:A2:2D:54:AD:E4:99:CE:78:6C:EC:D7:11:1B:21:26:B6:E1:6A:C0:7C:4E"
+      ]
+    }
+  }
+]
