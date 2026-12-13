@@ -126,6 +126,13 @@ The publisher policy requires disclosing what user data the app touches. For Sho
    not picked up; do not upload it. Record the SHA-256 digest from the first release and compare it
    on every update: a different digest means a different key, and the store will refuse it.
 
+   Release key, recorded at 1.0.0 (versionCode 1):
+
+   ```text
+   DN:      CN=Toan Nhu, OU=Mermail, O=Mermail, L=Ho Chi Minh, ST=Ho Chi Minh, C=VN
+   SHA-256: d7da2bd5847e3be6d97821a22d54ade499ce786cecd7111b2126b6e16ac07c4e
+   ```
+
 4. **Test the release APK on a phone**, including connecting a wallet: minification problems only
    show up in a release build.
 
