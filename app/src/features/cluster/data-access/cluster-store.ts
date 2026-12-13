@@ -35,7 +35,10 @@ interface StoredClusterState {
   clusters?: StoredCluster[]
 }
 
-const DEFAULT_CLUSTER_ID = 'solana:devnet' as SolanaClusterId
+/** Public Solana RPC. Rate-limited, but enough for balance reads; swap in a dedicated RPC to scale. */
+export const MAINNET_RPC_URL = 'https://api.mainnet-beta.solana.com'
+
+const DEFAULT_CLUSTER_ID = 'solana:mainnet' as SolanaClusterId
 
 export const DEFAULT_CLUSTERS = [
   {
@@ -56,7 +59,7 @@ export const DEFAULT_CLUSTERS = [
   {
     id: 'solana:mainnet' as SolanaClusterId,
     label: 'Mainnet',
-    url: '',
+    url: MAINNET_RPC_URL,
   },
 ] as const satisfies readonly Omit<AppCluster, 'isEnabled'>[]
 
@@ -137,7 +140,8 @@ function normalizeState(value: unknown) {
     const storedCluster = stored.clusters?.find((item) => item.id === cluster.id)
     return createAppCluster({
       ...cluster,
-      url: storedCluster?.url ?? cluster.url,
+      // A blank saved URL means "never configured" (Mainnet shipped blank before 1.0.0), not "disabled".
+      url: storedCluster?.url || cluster.url,
     })
   })
   const fallbackCluster = findFallbackCluster(clusters, stored.clusterId)
