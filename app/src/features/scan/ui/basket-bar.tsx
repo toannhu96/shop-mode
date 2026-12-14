@@ -11,12 +11,14 @@ interface BasketBarProps {
   readonly fiatTotal: string
   readonly onUndo: () => void
   readonly onClear: () => void
+  /** Open checkout to pay the till. */
+  readonly onPay: () => void
 }
 
 const ICON_SIZE = 20
 
 /** Running total of what has been tapped so far, with a way to take the last one back. */
-export function BasketBar({ itemCount, tokenTotal, fiatTotal, onUndo, onClear }: BasketBarProps) {
+export function BasketBar({ itemCount, tokenTotal, fiatTotal, onUndo, onClear, onPay }: BasketBarProps) {
   const itemsLabel = `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`
 
   return (
@@ -50,6 +52,15 @@ export function BasketBar({ itemCount, tokenTotal, fiatTotal, onUndo, onClear }:
       >
         <Ionicons color={color.highlightInk} name="trash-outline" size={ICON_SIZE} />
       </Pressable>
+      <Pressable
+        accessibilityLabel="Pay at the till"
+        accessibilityRole="button"
+        onPress={onPay}
+        style={({ pressed }) => [styles.pay, pressed && styles.pressed]}
+      >
+        <Ionicons color={color.highlight} name="qr-code" size={ICON_SIZE} />
+        <Text style={styles.payLabel}>Pay</Text>
+      </Pressable>
     </View>
   )
 }
@@ -74,6 +85,16 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   detail: { color: color.highlightInk, fontSize: type.size.caption, opacity: 0.72 },
+  pay: {
+    alignItems: 'center',
+    backgroundColor: color.highlightInk,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    gap: space.xs,
+    height: MIN_TOUCH_TARGET,
+    paddingHorizontal: space.lg,
+  },
+  payLabel: { color: color.highlight, fontSize: type.size.chip, fontWeight: '700' },
   pressed: { opacity: 0.7 },
   total: { color: color.highlightInk, fontFamily: type.mono, fontSize: type.size.title, fontWeight: '700' },
   totals: { flex: 1 },

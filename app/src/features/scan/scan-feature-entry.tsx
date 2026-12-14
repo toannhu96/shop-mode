@@ -1,6 +1,7 @@
+import { useStore } from '@nanostores/react'
 import { useCameraPermissions } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
-import { useIsFocused } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
 import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native'
@@ -14,7 +15,8 @@ import { useLocalCurrency } from '@/features/pricing/use-local-currency'
 import { useMarket } from '@/features/pricing/use-market'
 import { color, radius, space, type } from '@/styles/tokens'
 
-import { type Basket, addToBasket, basketTotals, removeLastFromBasket } from './basket'
+import { addToBasket, basketTotals, removeLastFromBasket } from './basket'
+import { $basket } from './basket-store'
 import { LiveScannerView } from './live-scanner-view'
 import type { Size } from './map-frame'
 import { BasketBar } from './ui/basket-bar'
@@ -43,7 +45,8 @@ function ScanCamera() {
   const [viewSize, setViewSize] = useState<Size>({ width: 0, height: 0 })
   const [isTorchOn, setIsTorchOn] = useState(false)
   const [token, setToken] = useState<DisplayToken>(DEFAULT_TOKENS[0])
-  const [basket, setBasket] = useState<Basket>([])
+  const basket = useStore($basket)
+  const router = useRouter()
 
   const { currency } = useLocalCurrency()
   const { fiatPerUsdc, usdByMint, isUnavailable } = useMarket(MINTS)
@@ -65,7 +68,7 @@ function ScanCamera() {
 
   const onAdd = (price: ParsedPrice) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    setBasket((current) => addToBasket(current, price))
+    $basket.set(addToBasket($basket.get(), price))
   }
 
   const notices = [
@@ -121,8 +124,9 @@ function ScanCamera() {
           <BasketBar
             fiatTotal={formatFiat(total.amount, total.currency)}
             itemCount={basket.length}
-            onClear={() => setBasket([])}
-            onUndo={() => setBasket(removeLastFromBasket)}
+            onClear={() => $basket.set([])}
+            onPay={() => router.push('/checkout')}
+            onUndo={() => $basket.set(removeLastFromBasket($basket.get()))}
             tokenTotal={tokenTotal ? `${tokenTotal} ${token.symbol}` : null}
           />
         ) : null}

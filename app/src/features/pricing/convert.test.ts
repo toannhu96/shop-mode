@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { fiatToToken, formatTokenAmount } from './convert'
+import { fiatToToken, formatTokenAmount, tokenToFiat } from './convert'
 
 const rates = { fiatPerUsdc: { USD: 1, VND: 26000, EUR: 0.92 } }
 
@@ -42,5 +42,18 @@ describe('formatTokenAmount', () => {
     [0.999999, '1.00'],
   ])('shows %s as %s', (value, expected) => {
     expect(formatTokenAmount(value)).toBe(expected)
+  })
+})
+
+describe('tokenToFiat', () => {
+  test('is the reverse of fiatToToken', () => {
+    const fiatPerUsdc = { USD: 1, VND: 25_000 }
+    const tokenAmount = fiatToToken({ amount: 50_000, currency: 'VND', fiatPerUsdc, tokenUsd: 200 }) ?? 0
+
+    expect(tokenToFiat({ tokenAmount, tokenUsd: 200, currency: 'VND', fiatPerUsdc })).toBeCloseTo(50_000)
+  })
+
+  test('has no answer for a currency without a rate', () => {
+    expect(tokenToFiat({ tokenAmount: 1, tokenUsd: 200, currency: 'XYZ', fiatPerUsdc: { USD: 1 } })).toBeNull()
   })
 })

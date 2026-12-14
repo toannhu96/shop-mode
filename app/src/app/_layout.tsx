@@ -57,6 +57,8 @@ function AppTabs() {
           title: 'Tools',
         }}
       />
+      {/* Reached from the basket's Pay button, not from the tab bar. */}
+      <Tabs.Screen name="checkout" options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Pay' }} />
       <Tabs.Screen
         name="settings"
         options={{

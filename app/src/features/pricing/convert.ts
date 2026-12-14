@@ -42,3 +42,21 @@ export function formatTokenAmount(value: number): string {
   }
   return Number(value.toPrecision(SMALL_AMOUNT_SIGNIFICANT_DIGITS)).toFixed(MAX_DECIMALS).replace(/0+$/, '')
 }
+
+/** The reverse of fiatToToken: what an amount of a token is worth in a fiat currency. */
+export function tokenToFiat({
+  tokenAmount,
+  tokenUsd,
+  currency,
+  fiatPerUsdc,
+}: {
+  readonly tokenAmount: number
+  readonly tokenUsd: number
+  readonly currency: string
+  readonly fiatPerUsdc: Readonly<Record<string, number>>
+}): number | null {
+  const localPerUsdc = fiatPerUsdc[currency]
+  const usdPerUsdc = fiatPerUsdc[USD]
+  if (tokenAmount < 0 || !isPositive(localPerUsdc) || !isPositive(usdPerUsdc) || !isPositive(tokenUsd)) return null
+  return ((tokenAmount * tokenUsd) / usdPerUsdc) * localPerUsdc
+}
