@@ -11,6 +11,7 @@ import { fiatToToken, formatTokenAmount } from '@/features/pricing/convert'
 import { formatFiat } from '@/features/pricing/format-fiat'
 import type { ParsedPrice } from '@/features/pricing/parse-price'
 import { DEFAULT_TOKENS, type DisplayToken } from '@/features/pricing/tokens'
+import { CurrencyPicker } from '@/features/pricing/ui/currency-picker'
 import { useLocalCurrency } from '@/features/pricing/use-local-currency'
 import { useMarket } from '@/features/pricing/use-market'
 import { color, radius, space, type } from '@/styles/tokens'
@@ -48,7 +49,8 @@ function ScanCamera() {
   const basket = useStore($basket)
   const router = useRouter()
 
-  const { currency } = useLocalCurrency()
+  const { currency, isUnconfirmed, chosen: chosenCurrency, automaticCurrency, chooseCurrency } = useLocalCurrency()
+  const [isPickingCurrency, setIsPickingCurrency] = useState(false)
   const { fiatPerUsdc, usdByMint, isUnavailable } = useMarket(MINTS)
   const [hasScannerError, setHasScannerError] = useState(false)
   const live = useLiveDetections({ defaultCurrency: currency, viewSize })
@@ -113,6 +115,8 @@ function ScanCamera() {
 
       <ScanTopBar
         currency={currency}
+        isCurrencyUnconfirmed={isUnconfirmed}
+        onPressCurrency={() => setIsPickingCurrency(true)}
         isTorchOn={isTorchOn}
         notices={notices}
         onToggleTorch={() => setIsTorchOn((current) => !current)}
@@ -136,6 +140,14 @@ function ScanCamera() {
         <TokenSwitch onSelect={setToken} selectedMint={token.mint} tokens={DEFAULT_TOKENS} />
         <Text style={styles.attribution}>Price data by CoinGecko</Text>
       </View>
+
+      <CurrencyPicker
+        automaticCurrency={automaticCurrency}
+        chosen={chosenCurrency}
+        isVisible={isPickingCurrency}
+        onChoose={chooseCurrency}
+        onClose={() => setIsPickingCurrency(false)}
+      />
     </View>
   )
 }

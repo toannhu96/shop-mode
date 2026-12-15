@@ -6,6 +6,9 @@ import { MIN_TOUCH_TARGET, color, radius, space, type } from '@/styles/tokens'
 
 interface ScanTopBarProps {
   readonly currency: string
+  /** The currency is only a guess from the phone's settings; ask the shopper to check it. */
+  readonly isCurrencyUnconfirmed: boolean
+  readonly onPressCurrency: () => void
   readonly isTorchOn: boolean
   readonly onToggleTorch: () => void
   /** Problems the shopper should know about, e.g. "Live prices offline". */
@@ -16,17 +19,36 @@ interface ScanTopBarProps {
 const ICON_SIZE = 22
 
 /** What the camera is reading in, the torch, and anything that has gone wrong. */
-export function ScanTopBar({ currency, isTorchOn, onToggleTorch, notices, topInset }: ScanTopBarProps) {
+export function ScanTopBar({
+  currency,
+  isCurrencyUnconfirmed,
+  onPressCurrency,
+  isTorchOn,
+  onToggleTorch,
+  notices,
+  topInset,
+}: ScanTopBarProps) {
   const flag = flagForCurrency(currency)
 
   return (
     <View pointerEvents="box-none" style={[styles.bar, { paddingTop: topInset + space.sm }]}>
       <View style={styles.row}>
-        <View accessibilityLabel={`Reading prices in ${currency}`} accessible style={styles.currency}>
-          <Text style={styles.currencyCaption}>Prices in</Text>
+        <Pressable
+          accessibilityHint="Changes the currency the price tags are read in"
+          accessibilityLabel={`Reading prices in ${currency}${isCurrencyUnconfirmed ? ', not confirmed' : ''}`}
+          accessibilityRole="button"
+          onPress={onPressCurrency}
+          style={({ pressed }) => [
+            styles.currency,
+            isCurrencyUnconfirmed && styles.currencyUnconfirmed,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.currencyCaption}>{isCurrencyUnconfirmed ? 'Check currency' : 'Prices in'}</Text>
           {flag ? <Text style={styles.flag}>{flag}</Text> : null}
           <Text style={styles.currencyCode}>{currency}</Text>
-        </View>
+          <Ionicons color={color.onCameraMuted} name="chevron-down" size={14} />
+        </Pressable>
         <Pressable
           accessibilityLabel="Torch"
           accessibilityRole="switch"
@@ -59,12 +81,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     flexDirection: 'row',
     gap: space.xs,
-    minHeight: 36,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
   currencyCaption: { color: color.onCameraMuted, fontSize: type.size.caption },
   currencyCode: { color: color.onCamera, fontFamily: type.mono, fontSize: type.size.body, fontWeight: '700' },
+  currencyUnconfirmed: { borderColor: color.highlight, borderWidth: 1 },
   flag: { fontSize: type.size.body },
   notice: {
     alignItems: 'center',
