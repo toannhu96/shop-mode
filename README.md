@@ -4,7 +4,7 @@ Point your phone at a supermarket price tag, see what it costs in the crypto you
 
 Built for the **Long Tail** hackathon (CoinGecko API × Solana Mobile, Seeker track). Native Android app (Expo), scaffolded from the official Solana Mobile `expo-kit-wallet` template.
 
-**[Download the APK (v1.1.1)](https://github.com/toannhu96/shop-mode/releases/download/v1.1.1/shop-mode-1.1.1.apk)** · v1.1.1 addresses the Solana dApp Store review of v1.1.0.
+**[Download the APK (v1.1.1)](https://github.com/toannhu96/shop-mode/releases/download/v1.1.1/shop-mode-1.1.1.apk)** · v1.1.1 is in review on the Solana dApp Store.
 
 | Scan a shelf | Build a basket | Connect a wallet |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ All market data comes from CoinGecko through `server/`, a small Vercel backend t
 
 - **Mobile Wallet Adapter** (`@wallet-ui/react-native-kit`): connect, and sign-and-send of the checkout payment. Tested with Backpack and Phantom on a real phone.
 - **Solana Pay transfer requests** (`app/src/features/checkout`): parses `solana:` QR codes (recipient, amount, `spl-token`, `reference`, `label`, `message`, `memo`), builds a SOL `transfer` or SPL `transferChecked` (creating the shop's token account idempotently if needed), adds the references as read-only keys per the spec, and waits for confirmation.
-- **dApp Store ready**: release-signed APK, Digital Asset Links at `/.well-known/assetlinks.json` so wallets can verify the app's identity, and v1.1.1 addresses the dApp Store review of v1.1.0.
+- **dApp Store ready**: release-signed APK, Digital Asset Links at `/.well-known/assetlinks.json` so wallets can verify the app's identity, and v1.1.1 is in review on the Solana dApp Store, with the feedback on v1.1.0 fixed.
 - **Seeker**: the wallet card shows the owner's `.skr` domain and a Seeker Genesis Token badge (from the template's SKR and SGT helpers, which read mainnet).
 
 ### Try the payment flow (devnet)
