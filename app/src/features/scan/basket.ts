@@ -1,4 +1,4 @@
-import type { ParsedPrice } from '@/features/pricing/parse-price'
+import { type ParsedPrice, parsePrice } from '@/features/pricing/parse-price'
 
 export type Basket = readonly ParsedPrice[]
 
@@ -11,6 +11,13 @@ export const addToBasket = (basket: Basket, price: ParsedPrice): Basket => [...b
 
 /** Undo: takes back the item added last. */
 export const removeLastFromBasket = (basket: Basket): Basket => (basket.length === 0 ? basket : basket.slice(0, -1))
+
+/**
+ * Reads the basket's tags again after the shop's currency was corrected, so a "$9.99" added as US
+ * dollars becomes Australian dollars. Tags that name their currency do not change.
+ */
+export const rereadBasket = (basket: Basket, defaultCurrency: string): Basket =>
+  basket.map((price) => parsePrice(price.raw, { defaultCurrency }) ?? price)
 
 /** One total per currency, in the order each currency first went into the basket. */
 export function basketTotals(basket: Basket): readonly BasketTotal[] {

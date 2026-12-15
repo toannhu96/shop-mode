@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
-import type { ParsedPrice } from '@/features/pricing/parse-price'
+import { type ParsedPrice, parsePrice } from '@/features/pricing/parse-price'
 
-import { addToBasket, basketTotals, removeLastFromBasket } from './basket'
+import { addToBasket, basketTotals, removeLastFromBasket, rereadBasket } from './basket'
 
 const price = (amount: number, currency = 'VND'): ParsedPrice => ({
   amount,
@@ -51,5 +51,35 @@ describe('basket', () => {
 
   test('an empty basket has no totals', () => {
     expect(basketTotals([])).toEqual([])
+  })
+})
+
+describe('rereadBasket', () => {
+  const read = (text: string, defaultCurrency: string): ParsedPrice => {
+    const result = parsePrice(text, { defaultCurrency })
+    if (!result) throw new Error(`"${text}" is not a price`)
+    return result
+  }
+
+  test('moves a bare "$" price to the newly chosen dollar', () => {
+    const basket = [read('$9.99', 'USD'), read('$49.99', 'USD')]
+
+    const totals = basketTotals(rereadBasket(basket, 'AUD'))
+
+    expect(totals).toHaveLength(1)
+    expect(totals[0].currency).toBe('AUD')
+    expect(totals[0].amount).toBeCloseTo(59.98, 6)
+  })
+
+  test('leaves a price whose tag names its currency alone', () => {
+    const basket = [read('US$5.00', 'USD'), read('25.000 ₫', 'USD')]
+
+    expect(rereadBasket(basket, 'AUD').map((item) => item.currency)).toEqual(['USD', 'VND'])
+  })
+
+  test('keeps an item that makes no sense in the new currency', () => {
+    const basket = [read('25.000', 'VND')]
+
+    expect(rereadBasket(basket, 'USD')).toEqual(basket)
   })
 })

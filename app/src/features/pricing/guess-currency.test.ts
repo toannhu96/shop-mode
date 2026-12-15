@@ -29,6 +29,22 @@ describe('guessCurrencyFromDevice', () => {
     expect(guessCurrencyFromDevice({ locale: 'en-US', timeZone: 'Asia/Saigon' })).toBe('VND')
   })
 
+  // Found in dApp Store review: a US English phone in a "$" country priced everything as US dollars.
+  test.each([
+    ['Australia/Sydney', 'AUD'],
+    ['Australia/Perth', 'AUD'],
+    ['America/Toronto', 'CAD'],
+    ['America/Vancouver', 'CAD'],
+    ['America/Mexico_City', 'MXN'],
+    ['America/Sao_Paulo', 'BRL'],
+  ])('uses the country of %s over a US English phone', (timeZone, currency) => {
+    expect(guessCurrencyFromDevice({ locale: 'en-US', timeZone })).toBe(currency)
+  })
+
+  test('uses US dollars for a visitor to the United States', () => {
+    expect(guessCurrencyFromDevice({ locale: 'en-AU', timeZone: 'America/Los_Angeles' })).toBe('USD')
+  })
+
   test('falls back to the locale region when the time zone is not one it knows', () => {
     expect(guessCurrencyFromDevice({ locale: 'ja-JP', timeZone: 'Etc/UTC' })).toBe('JPY')
   })

@@ -8,6 +8,7 @@ interface ScanTopBarProps {
   readonly currency: string
   readonly isTorchOn: boolean
   readonly onToggleTorch: () => void
+  readonly onPickCurrency: () => void
   /** Problems the shopper should know about, e.g. "Live prices offline". */
   readonly notices: readonly string[]
   readonly topInset: number
@@ -16,17 +17,24 @@ interface ScanTopBarProps {
 const ICON_SIZE = 22
 
 /** What the camera is reading in, the torch, and anything that has gone wrong. */
-export function ScanTopBar({ currency, isTorchOn, onToggleTorch, notices, topInset }: ScanTopBarProps) {
+export function ScanTopBar({ currency, isTorchOn, onToggleTorch, onPickCurrency, notices, topInset }: ScanTopBarProps) {
   const flag = flagForCurrency(currency)
 
   return (
     <View pointerEvents="box-none" style={[styles.bar, { paddingTop: topInset + space.sm }]}>
       <View style={styles.row}>
-        <View accessibilityLabel={`Reading prices in ${currency}`} accessible style={styles.currency}>
+        <Pressable
+          accessibilityHint="Changes the shop's currency"
+          accessibilityLabel={`Reading prices in ${currency}`}
+          accessibilityRole="button"
+          onPress={onPickCurrency}
+          style={({ pressed }) => [styles.currency, pressed && styles.pressed]}
+        >
           <Text style={styles.currencyCaption}>Prices in</Text>
           {flag ? <Text style={styles.flag}>{flag}</Text> : null}
           <Text style={styles.currencyCode}>{currency}</Text>
-        </View>
+          <Ionicons color={color.onCameraMuted} name="chevron-down" size={16} />
+        </Pressable>
         <Pressable
           accessibilityLabel="Torch"
           accessibilityRole="switch"
@@ -59,7 +67,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     flexDirection: 'row',
     gap: space.xs,
-    minHeight: 36,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },

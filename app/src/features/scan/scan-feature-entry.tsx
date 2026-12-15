@@ -3,7 +3,7 @@ import { useCameraPermissions } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
 import { useIsFocused, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -15,11 +15,12 @@ import { useLocalCurrency } from '@/features/pricing/use-local-currency'
 import { useMarket } from '@/features/pricing/use-market'
 import { color, radius, space, type } from '@/styles/tokens'
 
-import { addToBasket, basketTotals, removeLastFromBasket } from './basket'
+import { addToBasket, basketTotals, removeLastFromBasket, rereadBasket } from './basket'
 import { $basket } from './basket-store'
 import { LiveScannerView } from './live-scanner-view'
 import type { Size } from './map-frame'
 import { BasketBar } from './ui/basket-bar'
+import { CurrencyPicker } from './ui/currency-picker'
 import { PriceChip } from './ui/price-chip'
 import { ScanReticle } from './ui/scan-reticle'
 import { ScanTopBar } from './ui/scan-top-bar'
@@ -48,12 +49,24 @@ function ScanCamera() {
   const basket = useStore($basket)
   const router = useRouter()
 
-  const { currency } = useLocalCurrency()
+  const { chosenCurrency, chooseCurrency, currency } = useLocalCurrency()
+  const [isPickingCurrency, setIsPickingCurrency] = useState(false)
   const { fiatPerUsdc, usdByMint, isUnavailable } = useMarket(MINTS)
   const [hasScannerError, setHasScannerError] = useState(false)
   const live = useLiveDetections({ defaultCurrency: currency, viewSize })
   // Chips belong to what the camera sees right now; none are shown while the camera is off.
   const detections = isFocused ? live.detections : []
+
+  // The currency can be corrected, by hand or by a late location fix, after items were added.
+  useEffect(() => {
+    $basket.set(rereadBasket($basket.get(), currency))
+  }, [currency])
+
+  const onChooseCurrency = (next: string | null) => {
+    chooseCurrency(next)
+    live.clear()
+    setIsPickingCurrency(false)
+  }
 
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) =>
     setViewSize({ height: nativeEvent.layout.height, width: nativeEvent.layout.width })
@@ -115,8 +128,16 @@ function ScanCamera() {
         currency={currency}
         isTorchOn={isTorchOn}
         notices={notices}
+        onPickCurrency={() => setIsPickingCurrency(true)}
         onToggleTorch={() => setIsTorchOn((current) => !current)}
         topInset={insets.top}
+      />
+
+      <CurrencyPicker
+        chosenCurrency={chosenCurrency}
+        isOpen={isPickingCurrency}
+        onChoose={onChooseCurrency}
+        onClose={() => setIsPickingCurrency(false)}
       />
 
       <View style={styles.panel}>
