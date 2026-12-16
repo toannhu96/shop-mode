@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import { ApiNotConfiguredError, fetchRates, fetchTokenPrices } from '@/lib/api'
 
+import { usdPricesByMint } from './usd-prices'
+
 const RATES_REFRESH_MS = 60_000
 const PRICES_REFRESH_MS = 6_000
 
@@ -24,7 +26,7 @@ export function useMarket(mints: readonly string[]) {
     retry: retryUnlessUnconfigured,
   })
 
-  const usdByMint = new Map(prices.data?.prices.map((price) => [price.mint, price.usd]))
+  const usdByMint = usdPricesByMint(prices.data?.prices, rates.data?.fiatPerUsdc)
   const isUnavailable = rates.isError || prices.isError
 
   return { fiatPerUsdc: rates.data?.fiatPerUsdc ?? null, usdByMint, isUnavailable }

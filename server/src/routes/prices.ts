@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
-import { UpstreamError } from '../lib/coingecko.js'
+import { type CoinGeckoClient, UpstreamError } from '../lib/coingecko.js'
 import { type Deps, createHandler } from '../lib/handler.js'
 import { ok } from '../lib/http.js'
+import { type CoinPrice, coinIdsFor, coinPricesByMint } from '../lib/stablecoins.js'
 
 const MAX_MINTS = 30
 const CACHE_SECONDS = 5
@@ -37,6 +38,29 @@ function toNumber(value: string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/**
+ * Coin-level prices for stablecoins the onchain endpoint left without a price. A failure here only
+ * leaves those tokens out, as before; it never fails the whole answer.
+ */
+async function stablecoinPrices(
+  coingecko: CoinGeckoClient,
+  missing: readonly string[],
+): Promise<ReadonlyMap<string, CoinPrice>> {
+  const ids = coinIdsFor(missing)
+  if (ids.length === 0) return new Map()
+  try {
+    const body = await coingecko.get('/simple/price', {
+      ids: ids.join(','),
+      vs_currencies: 'usd',
+      include_24hr_change: 'true',
+    })
+    return coinPricesByMint(missing, body)
+  } catch (error) {
+    console.error('[upstream] stablecoin fallback failed', error instanceof Error ? error.message : 'unknown error')
+    return new Map()
+  }
+}
+
 /** Live USD price, 24h change and pool depth for Solana tokens, from CoinGecko onchain data. */
 export function createPricesHandler(deps: Deps) {
   return createHandler(deps, async (request, coingecko) => {
@@ -52,9 +76,15 @@ export function createPricesHandler(deps: Deps) {
     if (!parsed.success) throw new UpstreamError('Unexpected onchain token_price shape')
 
     const { token_prices, h24_price_change_percentage, total_reserve_in_usd } = parsed.data.data.attributes
+    const missing = mints.filter((mint) => toNumber(token_prices[mint]) === null)
+    const fallback = await stablecoinPrices(coingecko, missing)
+
     const prices = mints.flatMap((mint) => {
       const usd = toNumber(token_prices[mint])
-      if (usd === null) return []
+      if (usd === null) {
+        const coin = fallback.get(mint)
+        return coin ? [{ mint, usd: coin.usd, change24hPct: coin.change24hPct, reserveUsd: null }] : []
+      }
       return [
         {
           mint,
