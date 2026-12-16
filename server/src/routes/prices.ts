@@ -8,6 +8,8 @@ import { type CoinPrice, coinIdsFor, coinPricesByMint } from '../lib/stablecoins
 const MAX_MINTS = 30
 const CACHE_SECONDS = 5
 const STALE_SECONDS = 30
+// The app waits 8 s for the whole answer; the optional stablecoin lookup must not push SOL past that.
+const FALLBACK_TIMEOUT_MS = 2500
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
 const querySchema = z
@@ -49,11 +51,11 @@ async function stablecoinPrices(
   const ids = coinIdsFor(missing)
   if (ids.length === 0) return new Map()
   try {
-    const body = await coingecko.get('/simple/price', {
-      ids: ids.join(','),
-      vs_currencies: 'usd',
-      include_24hr_change: 'true',
-    })
+    const body = await coingecko.get(
+      '/simple/price',
+      { ids: ids.join(','), vs_currencies: 'usd', include_24hr_change: 'true' },
+      { timeoutMs: FALLBACK_TIMEOUT_MS },
+    )
     return coinPricesByMint(missing, body)
   } catch (error) {
     console.error('[upstream] stablecoin fallback failed', error instanceof Error ? error.message : 'unknown error')
