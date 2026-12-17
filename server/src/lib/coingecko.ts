@@ -33,12 +33,12 @@ const UPSTREAM_TIMEOUT_MS = 8000
 
 export interface CoinGeckoClient {
   /** `path` must be built from validated values only; it is never caller-supplied. */
-  get(path: string, params?: Record<string, string>): Promise<unknown>
+  get(path: string, params?: Record<string, string>, options?: { readonly timeoutMs?: number }): Promise<unknown>
 }
 
 export function createCoinGecko(env: Env, fetchImpl: typeof fetch): CoinGeckoClient {
   return {
-    async get(path, params = {}) {
+    async get(path, params = {}, { timeoutMs = UPSTREAM_TIMEOUT_MS } = {}) {
       const target = resolveTarget(env, path)
       const url = new URL(target.url)
       for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
@@ -47,7 +47,7 @@ export function createCoinGecko(env: Env, fetchImpl: typeof fetch): CoinGeckoCli
       try {
         response = await fetchImpl(url, {
           headers: { accept: 'application/json', ...target.headers },
-          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+          signal: AbortSignal.timeout(timeoutMs),
         })
       } catch {
         throw new UpstreamError(`CoinGecko request failed: ${path}`)

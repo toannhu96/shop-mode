@@ -7,6 +7,8 @@ import { createRatesHandler } from './rates.js'
 const FAKE_CG_VALUE = 'CG-placeholder-for-tests'
 const SOL_MINT = 'So11111111111111111111111111111111111111112'
 const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+// A valid address that is not a known stablecoin; the mocked answers leave it without a price.
+const OTHER_MINT = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -189,14 +191,72 @@ describe('GET /api/prices', () => {
   })
 
   test('leaves out tokens CoinGecko has no price for', async () => {
-    const { deps } = setup(() =>
+    const { deps, fetchMock } = setup(() =>
       jsonResponse({ data: { id: 'x', type: 't', attributes: { token_prices: { [SOL_MINT]: '151.25' } } } }),
+    )
+
+    const response = await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT},${OTHER_MINT}`))
+    const body = await response.json()
+
+    expect(body.data.prices).toEqual([{ mint: SOL_MINT, usd: 151.25, change24hPct: null, reserveUsd: null }])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  // What CoinGecko really answers for USDC on Solana: the onchain price is null.
+  const onchainWithoutUsdc = () =>
+    jsonResponse({
+      data: { id: 'x', type: 't', attributes: { token_prices: { [SOL_MINT]: '55.27', [USDC_MINT]: null } } },
+    })
+
+  test('fills in USDC from its coin price when the onchain price is missing', async () => {
+    const { deps, fetchMock } = setup((url) =>
+      url.pathname.endsWith('/simple/price')
+        ? jsonResponse({ 'usd-coin': { usd: 0.9997, usd_24h_change: 0.02 } })
+        : onchainWithoutUsdc(),
     )
 
     const response = await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT},${USDC_MINT}`))
     const body = await response.json()
 
-    expect(body.data.prices).toEqual([{ mint: SOL_MINT, usd: 151.25, change24hPct: null, reserveUsd: null }])
+    expect(response.status).toBe(200)
+    expect(body.data.prices).toEqual([
+      { mint: USDC_MINT, usd: 0.9997, change24hPct: 0.02, reserveUsd: null },
+      { mint: SOL_MINT, usd: 55.27, change24hPct: null, reserveUsd: null },
+    ])
+    const fallbackUrl = new URL(String(fetchMock.mock.calls[1]![0]))
+    expect(fallbackUrl.pathname).toBe('/api/v3/simple/price')
+    expect(fallbackUrl.searchParams.get('ids')).toBe('usd-coin')
+  })
+
+  test('still answers with the other tokens when the USDC fallback fails', async () => {
+    const { deps } = setup((url) =>
+      url.pathname.endsWith('/simple/price') ? jsonResponse({}, 500) : onchainWithoutUsdc(),
+    )
+
+    const response = await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT},${USDC_MINT}`))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.data.prices).toEqual([{ mint: SOL_MINT, usd: 55.27, change24hPct: null, reserveUsd: null }])
+  })
+
+  test('looks up no coin prices when no stablecoin is requested', async () => {
+    const { deps, fetchMock } = setup(upstream)
+
+    await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT}`))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('prefers the onchain price when CoinGecko has both', async () => {
+    const { deps } = setup((url) =>
+      url.pathname.endsWith('/simple/price') ? jsonResponse({ 'usd-coin': { usd: 0.95 } }) : upstream(),
+    )
+
+    const response = await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT},${USDC_MINT}`))
+    const body = await response.json()
+
+    expect(body.data.prices[0]).toEqual({ mint: USDC_MINT, usd: 0.9998, change24hPct: 0.01, reserveUsd: 500000000 })
   })
 
   test.each([
