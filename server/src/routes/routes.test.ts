@@ -240,12 +240,23 @@ describe('GET /api/prices', () => {
     expect(body.data.prices).toEqual([{ mint: SOL_MINT, usd: 55.27, change24hPct: null, reserveUsd: null }])
   })
 
-  test('makes no second call when every token has an onchain price', async () => {
+  test('looks up no coin prices when no stablecoin is requested', async () => {
     const { deps, fetchMock } = setup(upstream)
 
-    await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT},${USDC_MINT}`))
+    await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT}`))
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('prefers the onchain price when CoinGecko has both', async () => {
+    const { deps } = setup((url) =>
+      url.pathname.endsWith('/simple/price') ? jsonResponse({ 'usd-coin': { usd: 0.95 } }) : upstream(),
+    )
+
+    const response = await createPricesHandler(deps)(get(`/api/prices?mints=${SOL_MINT},${USDC_MINT}`))
+    const body = await response.json()
+
+    expect(body.data.prices[0]).toEqual({ mint: USDC_MINT, usd: 0.9998, change24hPct: 0.01, reserveUsd: 500000000 })
   })
 
   test.each([

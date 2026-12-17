@@ -8,7 +8,8 @@ import { type CoinPrice, coinIdsFor, coinPricesByMint } from '../lib/stablecoins
 const MAX_MINTS = 30
 const CACHE_SECONDS = 5
 const STALE_SECONDS = 30
-// The app waits 8 s for the whole answer; the optional stablecoin lookup must not push SOL past that.
+// The app waits 8 s for the whole answer; the stablecoin lookup runs alongside the onchain call and
+// gets a shorter budget, so it can never hold the other prices past that.
 const FALLBACK_TIMEOUT_MS = 2500
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
@@ -41,14 +42,15 @@ function toNumber(value: string | null | undefined): number | null {
 }
 
 /**
- * Coin-level prices for stablecoins the onchain endpoint left without a price. A failure here only
- * leaves those tokens out, as before; it never fails the whole answer.
+ * Coin-level prices for the requested stablecoins, used where the onchain endpoint leaves one without
+ * a price (it always does for USDC). A failure here only leaves those tokens out, as before; it never
+ * fails the whole answer.
  */
 async function stablecoinPrices(
   coingecko: CoinGeckoClient,
-  missing: readonly string[],
+  mints: readonly string[],
 ): Promise<ReadonlyMap<string, CoinPrice>> {
-  const ids = coinIdsFor(missing)
+  const ids = coinIdsFor(mints)
   if (ids.length === 0) return new Map()
   try {
     const body = await coingecko.get(
@@ -56,7 +58,7 @@ async function stablecoinPrices(
       { ids: ids.join(','), vs_currencies: 'usd', include_24hr_change: 'true' },
       { timeoutMs: FALLBACK_TIMEOUT_MS },
     )
-    return coinPricesByMint(missing, body)
+    return coinPricesByMint(mints, body)
   } catch (error) {
     console.error('[upstream] stablecoin fallback failed', error instanceof Error ? error.message : 'unknown error')
     return new Map()
@@ -70,16 +72,18 @@ export function createPricesHandler(deps: Deps) {
     // De-duplicated and sorted so equivalent requests cost one upstream call.
     const mints = [...new Set(requested)].sort()
 
-    const raw = await coingecko.get(`/onchain/simple/networks/solana/token_price/${mints.join(',')}`, {
+    const onchainRequest = coingecko.get(`/onchain/simple/networks/solana/token_price/${mints.join(',')}`, {
       include_24hr_price_change: 'true',
       include_total_reserve_in_usd: 'true',
     })
+    // Started alongside the onchain call, so the stablecoin lookup adds no wait on top of it.
+    const fallbackRequest = stablecoinPrices(coingecko, mints)
+    const raw = await onchainRequest
     const parsed = upstreamSchema.safeParse(raw)
     if (!parsed.success) throw new UpstreamError('Unexpected onchain token_price shape')
 
     const { token_prices, h24_price_change_percentage, total_reserve_in_usd } = parsed.data.data.attributes
-    const missing = mints.filter((mint) => toNumber(token_prices[mint]) === null)
-    const fallback = await stablecoinPrices(coingecko, missing)
+    const fallback = await fallbackRequest
 
     const prices = mints.flatMap((mint) => {
       const usd = toNumber(token_prices[mint])
