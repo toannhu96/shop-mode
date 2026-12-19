@@ -10,9 +10,15 @@ import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/c
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-// Wallets verify this https origin against /.well-known/assetlinks.json (served by server/public),
+import { walletIdentityUri } from './wallet-identity'
+
+// Wallets verify this https origin against /.well-known/assetlinks.json (served by the price server),
 // which pins the package name and release-key fingerprint. A custom scheme fails that check.
-const identity: AppIdentity = { name: 'Shop Mode', uri: 'https://shop-mode-server.vercel.app', icon: 'icon.png' }
+const identity: AppIdentity = {
+  name: 'Shop Mode',
+  uri: walletIdentityUri(process.env.EXPO_PUBLIC_API_URL),
+  icon: 'icon.png',
+}
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 

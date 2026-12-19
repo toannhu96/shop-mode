@@ -16,12 +16,14 @@ import { useMarket } from '@/features/pricing/use-market'
 import { color, radius, space, type } from '@/styles/tokens'
 
 import { addToBasket, basketTotals, removeLastFromBasket, rereadBasket } from './basket'
+import { layoutChips } from './chip-layout'
+import { layoutChips } from './chip-layout'
 import { $basket } from './basket-store'
 import { LiveScannerView } from './live-scanner-view'
 import type { Size } from './map-frame'
 import { BasketBar } from './ui/basket-bar'
 import { CurrencyPicker } from './ui/currency-picker'
-import { PriceChip } from './ui/price-chip'
+import { CHIP_GAP, CHIP_HEIGHT, CHIP_MAX_WIDTH, EDGE_MARGIN, PriceChip } from './ui/price-chip'
 import { ScanReticle } from './ui/scan-reticle'
 import { ScanTopBar } from './ui/scan-top-bar'
 import { ScanUiPermission } from './ui/scan-ui-permission'
@@ -56,6 +58,14 @@ function ScanCamera() {
   const live = useLiveDetections({ defaultCurrency: currency, viewSize })
   // Chips belong to what the camera sees right now; none are shown while the camera is off.
   const detections = isFocused ? live.detections : []
+  // One tag can print several prices close together; each chip gets its own space.
+  const chipSpots = layoutChips(detections, {
+    chipHeight: CHIP_HEIGHT,
+    chipWidth: CHIP_MAX_WIDTH,
+    edgeMargin: EDGE_MARGIN,
+    gap: CHIP_GAP,
+    viewWidth: viewSize.width,
+  })
 
   // The currency can be corrected, by hand or by a late location fix, after items were added.
   useEffect(() => {
@@ -118,9 +128,9 @@ function ScanCamera() {
           fiatLabel={formatFiat(price.amount, price.currency)}
           key={id}
           onPress={() => onAdd(price)}
+          spot={chipSpots.get(id) ?? { left: box.x, top: box.y + box.height + CHIP_GAP }}
           tokenAmount={toTokenAmount(price.amount, price.currency)}
           tokenSymbol={token.symbol}
-          viewWidth={viewSize.width}
         />
       ))}
 
