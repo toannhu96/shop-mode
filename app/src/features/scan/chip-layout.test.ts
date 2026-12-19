@@ -60,4 +60,26 @@ describe('layoutChips', () => {
     ]
     expect(layoutChips(items, options)).toEqual(layoutChips([...items].reverse(), options))
   })
+  test('puts a chip above its price when the stack would run under the bottom panel', () => {
+    const items = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, box: box(120, 600 + i * 4) }))
+    const spots = [...layoutChips(items, { ...options, minTop: 80, maxBottom: 760 }).values()]
+
+    for (const spot of spots) {
+      expect(spot.top).toBeGreaterThanOrEqual(80)
+      expect(spot.top + options.chipHeight).toBeLessThanOrEqual(760)
+    }
+    for (let i = 0; i < spots.length; i += 1) {
+      for (let j = i + 1; j < spots.length; j += 1) {
+        expect(intersects(spots[i]!, spots[j]!)).toBe(false)
+      }
+    }
+  })
+
+  test('keeps every chip inside the usable area even when too many prices crowd one spot', () => {
+    const items = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, box: box(120, 300 + i) }))
+    for (const spot of layoutChips(items, { ...options, minTop: 80, maxBottom: 560 }).values()) {
+      expect(spot.top).toBeGreaterThanOrEqual(80)
+      expect(spot.top + options.chipHeight).toBeLessThanOrEqual(560)
+    }
+  })
 })

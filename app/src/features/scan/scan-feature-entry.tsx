@@ -13,7 +13,7 @@ import type { ParsedPrice } from '@/features/pricing/parse-price'
 import { DEFAULT_TOKENS, type DisplayToken } from '@/features/pricing/tokens'
 import { useLocalCurrency } from '@/features/pricing/use-local-currency'
 import { useMarket } from '@/features/pricing/use-market'
-import { color, radius, space, type } from '@/styles/tokens'
+import { MIN_TOUCH_TARGET, color, radius, space, type } from '@/styles/tokens'
 
 import { addToBasket, basketTotals, removeLastFromBasket, rereadBasket } from './basket'
 import { layoutChips } from './chip-layout'
@@ -58,12 +58,17 @@ function ScanCamera() {
   const live = useLiveDetections({ defaultCurrency: currency, viewSize })
   // Chips belong to what the camera sees right now; none are shown while the camera is off.
   const detections = isFocused ? live.detections : []
-  // One tag can print several prices close together; each chip gets its own space.
+  // Where the bottom panel starts, so no chip is drawn behind it.
+  const [panelTop, setPanelTop] = useState<number | null>(null)
+  // One tag can print several prices close together; each chip gets its own space between the top
+  // bar and the bottom panel.
   const chipSpots = layoutChips(detections, {
     chipHeight: CHIP_HEIGHT,
     chipWidth: CHIP_MAX_WIDTH,
     edgeMargin: EDGE_MARGIN,
     gap: CHIP_GAP,
+    maxBottom: (panelTop ?? viewSize.height) - CHIP_GAP,
+    minTop: insets.top + space.sm + MIN_TOUCH_TARGET + CHIP_GAP,
     viewWidth: viewSize.width,
   })
 
@@ -150,7 +155,7 @@ function ScanCamera() {
         onClose={() => setIsPickingCurrency(false)}
       />
 
-      <View style={styles.panel}>
+      <View onLayout={({ nativeEvent }) => setPanelTop(nativeEvent.layout.y)} style={styles.panel}>
         {total ? (
           <BasketBar
             fiatTotal={formatFiat(total.amount, total.currency)}
