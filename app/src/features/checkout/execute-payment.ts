@@ -5,8 +5,10 @@ import {
   address,
   appendTransactionMessageInstructions,
   assertIsTransactionMessageWithSingleSendingSigner,
+  compileTransaction,
   createTransactionMessage,
   getBase58Decoder,
+  getBase64EncodedWireTransaction,
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
@@ -17,6 +19,7 @@ import { TOKEN_PROGRAM_ADDRESS, fetchMaybeMint, findAssociatedTokenPda } from '@
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 
 import { type PaymentToken, buildPaymentInstructions } from './build-payment-instructions'
+import { explainSimulationError } from './explain-simulation'
 import { decimalToBaseUnits } from './payment-amount'
 import { SOL_PAYMENT_TOKEN, splPaymentToken } from './payment-token'
 import type { SolanaPayTransfer } from './parse-solana-pay'
@@ -111,6 +114,16 @@ export async function executePayment(input: ExecutePaymentInput): Promise<Paymen
     (draft) => appendTransactionMessageInstructions(instructions, draft),
   )
   assertIsTransactionMessageWithSingleSendingSigner(message)
+
+  // Run it on the network first, so the wallet is never asked to sign a payment that would fail.
+  const simulation = await client.rpc
+    .simulateTransaction(getBase64EncodedWireTransaction(compileTransaction(message)), {
+      commitment: 'confirmed',
+      encoding: 'base64',
+      sigVerify: false,
+    })
+    .send()
+  if (simulation.value.err) throw new PaymentError(explainSimulationError(simulation.value.err, simulation.value.logs))
 
   const signatureBytes = await signAndSendTransactionMessageWithSigners(message)
   const signature = getBase58Decoder().decode(signatureBytes) as Signature
