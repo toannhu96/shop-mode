@@ -5,29 +5,31 @@ import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated'
 import { TokenIcon } from '@/features/pricing/ui/token-icon'
 import { MIN_TOUCH_TARGET, color, motion, radius, space, type } from '@/styles/tokens'
 
+import type { ChipSpot } from '../chip-layout'
 import type { ViewBox } from '../map-frame'
 
 interface PriceChipProps {
   readonly box: ViewBox
+  /** Where the chip goes, from `layoutChips`, so chips of nearby prices never overlap. */
+  readonly spot: ChipSpot
   readonly fiatLabel: string
   /** Converted amount without its symbol, or null while rates are unavailable. */
   readonly tokenAmount: string | null
   readonly tokenSymbol: string
-  /** Width of the preview, so a chip near the edge stays fully on screen. */
-  readonly viewWidth: number
   readonly onPress: () => void
 }
 
-const CHIP_MAX_WIDTH = 220
-const EDGE_MARGIN = space.sm
+export const CHIP_MAX_WIDTH = 220
+export const CHIP_HEIGHT = MIN_TOUCH_TARGET
+export const CHIP_GAP = space.xs
+export const EDGE_MARGIN = space.sm
 const POINTER_SIZE = 10
 const TOKEN_ICON_SIZE = 22
 const ADD_ICON_SIZE = 18
 
 /** A yellow tag pinned under a price the camera found. Tap to add it to the basket. */
-export function PriceChip({ box, fiatLabel, tokenAmount, tokenSymbol, viewWidth, onPress }: PriceChipProps) {
-  const maxLeft = Math.max(EDGE_MARGIN, viewWidth - CHIP_MAX_WIDTH - EDGE_MARGIN)
-  const left = Math.min(Math.max(box.x, EDGE_MARGIN), maxLeft)
+export function PriceChip({ box, spot, fiatLabel, tokenAmount, tokenSymbol, onPress }: PriceChipProps) {
+  const { left, top } = spot
   // The pointer stays on the price even when the chip itself was nudged in from the edge.
   const pointerLeft = Math.min(Math.max(box.x - left + space.md, space.md), CHIP_MAX_WIDTH - space.xl)
   const spoken = tokenAmount ? `${fiatLabel}, about ${tokenAmount} ${tokenSymbol}` : fiatLabel
@@ -36,7 +38,7 @@ export function PriceChip({ box, fiatLabel, tokenAmount, tokenSymbol, viewWidth,
     <Animated.View
       entering={ZoomIn.duration(motion.fast)}
       exiting={FadeOut.duration(motion.fast)}
-      style={[styles.anchor, { left, top: box.y + box.height + space.xs }]}
+      style={[styles.anchor, { left, top }]}
     >
       <View style={[styles.pointer, { left: pointerLeft }]} />
       <Pressable

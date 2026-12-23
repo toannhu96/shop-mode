@@ -95,6 +95,24 @@ The publisher policy requires disclosing what user data the app touches. For Sho
    NFT. "Save and continue later" does not, and the first release cannot be published until it
    exists.
 
+## Serve the app from a domain you own
+
+Wallets show the app's identity origin when they ask you to sign, and their scam checks can flag
+shared hosting subdomains such as `*.vercel.app`. The dApp Store rejected 1.1.2 for this. The
+identity origin is the price server's origin (`EXPO_PUBLIC_API_URL`, see
+`src/features/core/data-access/wallet-identity.ts`), so moving it takes no code change:
+
+1. Pick a subdomain of a domain you own, for example `shopmode.<your domain>`.
+2. In Vercel, add it to the `shop-mode-server` project (Settings, Domains). Vercel shows the DNS
+   record to create, usually a CNAME to `cname.vercel-dns.com`; add it where the domain's DNS lives.
+   Wait until Vercel shows the domain as valid and its certificate is issued.
+3. Check that these load on the new domain: `/.well-known/assetlinks.json`, `/icon.png` and
+   `/api/rates`.
+4. Build with `EXPO_PUBLIC_API_URL=https://<new domain>` (step 2 of each release below).
+5. In the publisher portal, update any website, privacy or terms links that still point at
+   `vercel.app`.
+6. Keep `shop-mode-server.vercel.app` working, because older installs still call it.
+
 ## Each release
 
 1. **Bump the version** in `app.json`: `expo.version` (what users see) and
@@ -109,7 +127,7 @@ The publisher policy requires disclosing what user data the app touches. For Sho
    ```
 
    ```bash
-   (cd android && NODE_ENV=production EXPO_PUBLIC_API_URL=https://shop-mode-server.vercel.app \
+   (cd android && NODE_ENV=production EXPO_PUBLIC_API_URL=https://YOUR-SHOP-MODE-DOMAIN \
      ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a)
    ```
 
