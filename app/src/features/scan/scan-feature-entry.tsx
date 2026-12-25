@@ -17,7 +17,6 @@ import { MIN_TOUCH_TARGET, color, radius, space, type } from '@/styles/tokens'
 
 import { addToBasket, basketTotals, removeLastFromBasket, rereadBasket } from './basket'
 import { layoutChips } from './chip-layout'
-import { layoutChips } from './chip-layout'
 import { $basket } from './basket-store'
 import { LiveScannerView } from './live-scanner-view'
 import type { Size } from './map-frame'
